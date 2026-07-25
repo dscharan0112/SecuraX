@@ -18,3 +18,7 @@ database/*.db
 # Ignore generated reports
 reports/*.pdf
 reports/*.png
+
+# Ignore encrypted and decrypted files
+*.enc
+*_decrypted.txt

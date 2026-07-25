@@ -1,99 +1,76 @@
 from urllib.parse import urlparse
 import ipaddress
 
-url = input("Enter URL: ")
 
-parsed_url = urlparse(url)
+def analyse_url(url):
 
-risk_score = 0
+    parsed_url = urlparse(url)
 
-print("\n------------------------------")
-print("      URL ANALYSIS REPORT")
-print("------------------------------")
+    risk_score = 0
+    findings = []
 
-print("Protocol :", parsed_url.scheme)
-print("Domain   :", parsed_url.netloc)
-print("Path     :", parsed_url.path)
-print("Query    :", parsed_url.query)
-
-print("\n------------------------------")
-print("      SECURITY CHECKS")
-print("------------------------------")
-
-if parsed_url.scheme == "https":
-    print("✅ HTTPS is used.")
-else:
-    print("⚠ HTTP is used.")
-    risk_score += 1
-
-url_length = len(url)
-
-print("\nURL Length :", url_length)
-
-if url_length > 75:
-    print("⚠ URL is unusually long.")
-    risk_score += 1
-else:
-    print("✅ URL length is normal.")
-
-keywords = [
-    "login",
-    "verify",
-    "update",
-    "secure",
-    "account",
-    "bank",
-    "password",
-    "signin"
-]
-
-found = False
-
-for word in keywords:
-    if word.lower() in url.lower():
-
-        if not found:
-            print("\n⚠ Suspicious Keywords Found:")
-            found = True
-
-        print("-", word)
+    if parsed_url.scheme != "https":
+        findings.append("HTTP is used instead of HTTPS.")
         risk_score += 1
 
-if not found:
-    print("\n✅ No suspicious keywords detected.")
+    if len(url) > 75:
+        findings.append("URL is unusually long.")
+        risk_score += 1
 
-domain = parsed_url.netloc
+    keywords = [
+        "login",
+        "verify",
+        "update",
+        "secure",
+        "account",
+        "bank",
+        "password",
+        "signin"
+    ]
 
-try:
-    ipaddress.ip_address(domain)
+    for word in keywords:
+        if word.lower() in url.lower():
+            findings.append(f"Suspicious keyword detected: {word}")
+            risk_score += 1
+    domain = parsed_url.netloc
 
-    print("\n⚠ URL uses an IP address instead of a domain.")
-    risk_score += 2
+    try:
+        ipaddress.ip_address(domain)
+        findings.append("URL uses an IP address.")
+        risk_score += 2
+    except ValueError:
+        pass
+    parts = domain.split(".")
 
-except ValueError:
-    print("\n✅ Domain name is used.")
+    if len(parts) > 3:
+        findings.append("Too many subdomains detected.")
+        risk_score += 1
+    if risk_score <= 1:
+        verdict = "LOW"
+    elif risk_score <= 3:
+        verdict = "MEDIUM"
+    else:
+        verdict = "HIGH"
 
-parts = domain.split(".")
+    return {
+        "risk_score": risk_score,
+        "verdict": verdict,
+        "findings": findings
+    }
 
-print("\nSubdomains :", len(parts) - 2)
 
-if len(parts) > 3:
-    print("⚠ Too many subdomains detected.")
-    risk_score += 1
-else:
-    print("✅ Normal number of subdomains.")
+if __name__ == "__main__":
 
-print("\n------------------------------")
-print("FINAL RESULT")
-print("------------------------------")
+    url = input("Enter URL: ")
 
-print("Risk Score :", risk_score)
+    result = analyse_url(url)
 
-if risk_score <= 1:
-    print("🟢 LOW RISK")
+    print("\nRisk Score:", result["risk_score"])
+    print("Verdict:", result["verdict"])
 
-elif risk_score <= 3:
-    print("🟡 MEDIUM RISK")
-
-else:
-    print("🔴 HIGH RISK")
+    if result["findings"]:
+        print("\nFindings:")
+        for item in result["findings"]:
+            print("-", item)
+    else:
+        print("\nNo suspicious indicators detected.")

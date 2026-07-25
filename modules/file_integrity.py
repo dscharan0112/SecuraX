@@ -2,52 +2,72 @@ import hashlib
 import json
 import os
 
-file_path = "sample_files/test.txt"
-database_file = "database/hash_db.json"
+HASH_DB = "database/hash_db.json"
 
 
-# Read File
-with open(file_path, "rb") as file:
-    data = file.read()
+def calculate_hash(file_path):
+    sha256 = hashlib.sha256()
 
-# Generate Current Hash
-current_hash = hashlib.sha256(data).hexdigest()
+    with open(file_path, "rb") as file:
+        while True:
+            chunk = file.read(4096)
 
-# First Run
-if not os.path.exists(database_file):
+            if not chunk:
+                break
 
-    hash_database = {
-        file_path: current_hash
+            sha256.update(chunk)
+
+    return sha256.hexdigest()
+
+
+def check_file_integrity(file_path):
+
+    if not os.path.exists(file_path):
+        return {
+            "status": "error",
+            "message": "File not found."
+        }
+
+    current_hash = calculate_hash(file_path)
+
+    if os.path.exists(HASH_DB):
+
+        with open(HASH_DB, "r") as db:
+            hash_db = json.load(db)
+
+    else:
+        hash_db = {}
+
+    if file_path not in hash_db:
+
+        hash_db[file_path] = current_hash
+
+        with open(HASH_DB, "w") as db:
+            json.dump(hash_db, db, indent=4)
+
+        return {
+            "status": "new",
+            "message": "Hash stored successfully."
+        }
+
+    if hash_db[file_path] == current_hash:
+
+        return {
+            "status": "safe",
+            "message": "File integrity verified."
+        }
+
+    return {
+        "status": "modified",
+        "message": "WARNING! File has been modified."
     }
 
-    with open(database_file, "w") as db:
-        json.dump(hash_database, db, indent=4)
 
-    print("✅ Hash stored successfully!")
-    print("Run the program again to verify integrity.")
+if __name__ == "__main__":
 
-# Compare Hashes
-else:
+    file_path = input("Enter file path: ")
 
-    with open(database_file, "r") as db:
-        hash_database = json.load(db)
+    result = check_file_integrity(file_path)
 
-    stored_hash = hash_database.get(file_path)
-
-    print("\n------------------------------")
-    print("SECURAX FILE INTEGRITY REPORT")
-    print("------------------------------")
-
-    if stored_hash == current_hash:
-        print("Status : ✅ File is Safe")
-    else:
-        print("Status : ⚠ WARNING")
-        print("The file has been modified!")
-
-        print("\nStored Hash:")
-        print(stored_hash)
-
-        print("\nCurrent Hash:")
-        print(current_hash)
-
-    print("------------------------------")
+    print("\nStatus :", result["status"])
+    print(result["message"])

@@ -1,72 +1,61 @@
-password = input("Enter your password: ")
-score = 0
-if len(password) >= 8:
-    score += 1
-    print("✔ Password length is good")
-else:
-    print("✘ Password should be at least 8 characters long")
+def check_password(password):
+    score = 0
+    feedback = []
 
-has_upper = False
-for ch in password:
-    if ch.isupper():
-        has_upper = True
-        break
+    if len(password) >= 8:
+        score += 1
+    else:
+        feedback.append("Password should be at least 8 characters long.")
 
-if has_upper:
-    score += 1
-    print("✔ Contains uppercase letter")
-else:
-    print("✘ Add at least one uppercase letter")
-has_lower = False
+    # Uppercase Check
+    if any(char.isupper() for char in password):
+        score += 1
+    else:
+        feedback.append("Add at least one uppercase letter.")
 
-for ch in password:
-    if ch.islower():
-        has_lower = True
-        break
+    # Lowercase Check
+    if any(char.islower() for char in password):
+        score += 1
+    else:
+        feedback.append("Add at least one lowercase letter.")
 
-if has_lower:
-    score += 1
-    print("✔ Contains lowercase letter")
-else:
-    print("✘ Add at least one lowercase letter")
+    # Digit Check
+    if any(char.isdigit() for char in password):
+        score += 1
+    else:
+        feedback.append("Add at least one digit.")
 
-has_digit = False
-for ch in password:
-    if ch.isdigit():
-        has_digit = True
-        break
+    special_chars = "!@#$%^&*()_+-=[]{}|;:',.<>?/"
 
-if has_digit:
-    score += 1
-    print("✔ Contains a number")
-else:
-    print("✘ Add at least one number")
+    if any(char in special_chars for char in password):
+        score += 1
+    else:
+        feedback.append("Add at least one special character.")
 
-has_special = False
-for ch in password:
-    if not ch.isalnum():
-        has_special = True
-        break
+    if score <= 2:
+        strength = "Weak"
+    elif score <= 4:
+        strength = "Medium"
+    else:
+        strength = "Strong"
 
-if has_special:
-    score += 1
-    print("✔ Contains a special character")
-else:
-    print("✘ Add at least one special character")
-print("\n-------------------------------")
-print("Password Score:", score, "/5")
-print("-------------------------------")
-print("\n-------------------------------")
-print("PASSWORD SECURITY REPORT")
-print("-------------------------------")
+    return {
+        "score": score,
+        "strength": strength,
+        "feedback": feedback
+    }
 
-print("Password Score :", score, "/5")
 
-if score <= 2:
-    print("Strength       : 🔴 Weak")
-elif score <= 4:
-    print("Strength       : 🟡 Medium")
-else:
-    print("Strength       : 🟢 Strong")
+if __name__ == "__main__":
 
-print("-------------------------------")
+    password = input("Enter Password: ")
+
+    result = check_password(password)
+
+    print("\nPassword Strength:", result["strength"])
+    print("Score:", result["score"], "/5")
+
+    if result["feedback"]:
+        print("\nSuggestions:")
+        for item in result["feedback"]:
+            print("-", item)
